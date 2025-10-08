@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang = "es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Juego Gato Insano v3 (LA BUENA MAYBE)</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+<div class = "container mt-4">
+  <h1 class = "text-center">Juego Gato Insano v3</h1>
+  <div class = "row g-3">
+    <!--Div del Form de los dos Weyes-->
+    <div class = "col-md-4">
+      <form id = "formJugadores" novalidate>
+        <div class = "mb-3">
+          <label for="jugador1" class="form-label">Jugador 1</label>
+          <input type="text" id="jugador1" class="form-control" required>
+        </div>
+        <div class = "mb-3">
+          <label for="jugador2" class="form-label">Jugador 2</label>
+          <input type="text" id="jugador2" class="form-control" required>
+        </div>
+        <button id = "botonJugar" type = "button" class="btn btn-primary" onclick="guardarJugador()">Jugar</button>
+      </form>
+    </div>
+    <!--FIN del Div del Form de los dos Weyes-->
+
+    <!--Div Tablero-->
+    <div id = "tablero" class = "col-md-4">
+    </div>
+    <!--FIN TABLERO-->
+
+    <!--Div del Juego en Curso-->
+    <div id = "juegoEnCurso" class = "col-md-4"></div>
+    <!--FIN del Div del Juego en Curso-->
+
+    <!--Inicio del Modal de Resultados-->
+    <div class="modal fade" id="modalResultados" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header bg-primary text-white">
+            <h5 class="modal-title" id="modalResultadosLabel">Resultados</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div id = "resultados" class="modal-body">
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-primary" data-bs-dismiss="modal" aria-label="Aceptar"
+            onclick="resetearJuego()">Aceptar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!--Fin del Modal de Resultados-->
+
+    <!--Inicio del Modal de Rendirse-->
+    <div class="modal fade" id="modalRendirse" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header bg-danger text-white">
+            <h5 class="modal-title" id="modalBorrarLabel">Confirmar Rendicion</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body">
+            ¿Deseas Rendirte?
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" aria-label="Cancelar">Cancelar</button>
+            <button type="button" class="btn btn-danger" id= "botonConfirmarRendirse" onclick="confirmarRendirse()">Rendirse</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!--Fin del Modal de Rendirse-->
+  </div>
+  <!-- Fin del Row-->
+</div>
+<!-- Fin del Container-->
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const modalResultados = new bootstrap.Modal(document.getElementById("modalResultados"));
+  const modalRendirse = new bootstrap.Modal(document.getElementById("modalRendirse"));
+
+  let juegoEmpezado = false;
+  let juegoTerminado = false;
+  let juegoEmpatado = false;
+  let nombre1;
+  let nombre2;
+  let esJugador1 = false;
+
+  function jugadorRandom(){
+    let numeroRandom = Math.random();
+    if (numeroRandom > .5){
+      return false;
+    }{
+      return true;
+    }
+  }
+  //ESTO LO ACABO HACER AQUI EN EL SALON PROFE
+
+  function resetearJuego() {
+    juegoEmpezado = false;
+    juegoTerminado = false;
+    juegoEmpatado = false;
+    esJugador1 = jugadorRandom();
+  }
+
+  function guardarJugador() {
+    const jugador1 = document.getElementById("jugador1").value.trim();
+    const jugador2 = document.getElementById("jugador2").value.trim();
+    if (!jugador1 || !jugador2) {
+      alert("Necesitas a 2 Insanos para jugar weon");
+      return;
+    }else{
+      nombre1 = jugador1;
+      nombre2 = jugador2;
+      juegoEmpezado = true;
+      juegoTerminado = false;
+      juegoEmpatado = false;
+      esJugador1 = jugadorRandom();
+      mostrartablero();
+      mostrarJuegoEnCurso();
+    }
+  }
+  function mostrartablero(){
+    const divTablero = document.getElementById("tablero");
+    divTablero.innerHTML =`
+      <div class = "cell"></div>
+      <div class = "cell"></div>
+      <div class = "cell"></div>
+      <div class = "cell"></div>
+      <div class = "cell"></div>
+      <div class = "cell"></div>
+      <div class = "cell"></div>
+      <div class = "cell"></div>
+      <div class = "cell"></div>
+      `;
+    celdas = divTablero.getElementsByClassName("cell");
+    for (let i = 0; i < celdas.length; i++) {
+      celdas[i].addEventListener('click', movimientoUsuario);
+    }
+  }
+
+  function mostrarJuegoEnCurso() {
+    const divJuegoEnCurso = document.getElementById("juegoEnCurso");
+    divJuegoEnCurso.innerHTML = `
+    <h2 class = "text-center mb-4">Jugador Actual</h2>
+    <div class="mb-4">
+    <input type = "text" id="jugadorActual" class="form-control" readonly>
+    <button type= "button" class="btn btn-danger" onclick="mostrarRendirse()">TE RINDES????</button>
+    </div>
+    `;
+    //const nombreActual = esJugador1 ? nombre1 : nombre2;
+    divJuegoEnCurso.querySelector("#jugadorActual").value = esJugador1 ? nombre1 : nombre2;
+
+  }
+
+  function movimientoUsuario(e) {
+    if (!juegoEmpezado || juegoTerminado) {
+      alert("No puedes mi pa aun no empiezas partida")//ESTO LO ACABO DE HACER
+      return;
+    }
+    let valorCelda = e.target.innerHTML;
+    if (!valorCelda) {
+      e.target.innerHTML = esJugador1? "X" : "O"; //ESTO SE SUPONE QUE ES UN IF ELSE ACORTADO, LO SAQUE DEL VIDIO
+      if (ganarInsano()){
+        juegoTerminado = true;
+        mostrarResultados();
+      } else if (empateInsano()) {
+        juegoEmpatado = true;
+        juegoTerminado = true;
+        mostrarResultados();
+      }else {
+        esJugador1 = !esJugador1;
+        mostrarJuegoEnCurso();
+      }
+    } else{
+      alert("Seleccioname otra casilla papu");
+    }
+  }
+  function checarLinea(a,b,c){
+    return (celdas[a].innerHTML.length &&
+      celdas[a].innerHTML === celdas[b].innerHTML &&
+      celdas[b].innerHTML === celdas[c].innerHTML)
+  }
+
+  function mostrarResultados() {
+    const resultados = document.getElementById("resultados");
+    if (juegoTerminado && esJugador1 && !juegoEmpatado) {
+      resultados.innerHTML = `
+      <div class = "alert alert-success">
+      <h2>El ganador es ${nombre1}</h2>
+      </div>
+      `;
+      modalResultados.show();
+    } else if (juegoTerminado && !esJugador1 && !juegoEmpatado) {
+      resultados.innerHTML = `
+      <div class = "alert alert-success">
+      <h2>El ganador es ${nombre2}</h2>
+      </div>
+      `;
+      modalResultados.show();
+    } else if (juegoEmpatado){
+      resultados.innerHTML = `
+      <div class = "alert alert-danger">
+      <h2>Empate, nadie gana MEDIOCRES</h2>
+      </div>
+      `;
+      modalResultados.show();
+    }
+    /*
+    resultados.innerHTML = `
+    <h2 class = "text-center mb-4">Resultados</h2>
+    <div class="mb-4">
+    <p>Jugador 1: ${nombre1}</p>
+    <p>Jugador 2: ${nombre2}</p>
+    </div>
+    `;
+    modalResultados.show();
+  */
+  }
+  function mostrarRendirse(){
+    if (!juegoEmpezado){
+      alert("Como te vas a rendir sin haber empezado?????"); //ESTO LO ACABO DE HACER PROFE
+    } else{
+      modalRendirse.show();
+    }
+  }
+  function confirmarRendirse(){
+    if (esJugador1){
+      esJugador1 = false;
+      juegoTerminado = true;
+      modalRendirse.hide();
+      mostrarResultados();
+    } else if (!esJugador1){
+      esJugador1 = true;
+      juegoTerminado = true;
+      modalRendirse.hide();
+      mostrarResultados();
+    }
+  }
+
+  function ganarInsano(){
+    return(
+      checarLinea(0, 1, 2)||
+      checarLinea(3, 4, 5)||
+      checarLinea(6, 7, 8)||
+      checarLinea(0, 3, 6)||
+      checarLinea(1, 4, 7)||
+      checarLinea(2, 5, 8)||
+      checarLinea(0, 4, 8)||
+      checarLinea(2, 4, 6)
+    );
+  }
+
+  function empateInsano(){
+    for (let i = 0; i < celdas.length; i++) {
+      if (!celdas[i].innerHTML)
+        return false;
+      }
+    return true;
+    }
+
+
+</script>
+</body>
+</html>
